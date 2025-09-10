@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>Absensi MAPEL — PWA</title>
+  <meta name="theme-color" content="#58B09C" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --mint:#9FD6C2; --leaf:#58B09C; --pine:#2F6B62; --card:#EFF5F2; --page:#F2F6F4; }
+    *{ box-sizing:border-box; }
+    body{ font-family:'Poppins',sans-serif; background:var(--page); margin:0; padding:20px; color:var(--pine); }
+    h1{ text-align:center; font-weight:600; margin-top:0; }
+    .nav{ display:flex; gap:8px; justify-content:center; margin:10px 0 18px; flex-wrap:wrap; }
+    .tab-btn{ background:#fff; border:none; padding:10px 14px; border-radius:14px; cursor:pointer; font-weight:600; }
+    .tab-btn.active{ background:var(--leaf); color:#fff; }
+    .card{ background:var(--card); padding:20px; border-radius:24px; margin-bottom:20px; box-shadow:8px 8px 18px rgba(162,183,175,.3), -6px -6px 16px #fff; }
+    label{ font-weight:600; font-size:14px; }
+    select, input[type="date"], input[type="file"], textarea{ width:100%; padding:12px; margin:8px 0 16px; border-radius:16px; border:none; background:#fff; font-size:14px; }
+    button{ border:none; border-radius:16px; padding:12px 18px; font-size:14px; cursor:pointer; font-weight:600; transition:.2s; }
+    button:hover{ transform:scale(1.03); }
+    .btn-main{ background:var(--leaf); color:#fff; }
+    .btn-secondary{ background:#fff; color:var(--pine); border:1px solid #00000022; }
+    .flex{ display:flex; gap:8px; flex-wrap:wrap; }
+    .grow{ flex:1; min-width:220px; }
+    .status{ display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+    .status button{ flex:1; display:flex; align-items:center; justify-content:center; gap:6px; color:#fff; }
+    .H{ background:#4CAF50; } .I{ background:#42A5F5; } .S{ background:#FFC107; color:#333 !important; } .A{ background:#EF5350; }
+    .siswa-row{ background:#fff; border-radius:16px; padding:12px; margin-bottom:12px; display:flex; flex-direction:column; }
+    .siswa-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .avatar{ width:32px; height:32px; border-radius:50%; background:var(--mint); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:600; margin-right:10px; }
+    .rekap-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    @media(min-width:640px){ .rekap-grid{ grid-template-columns:repeat(4,minmax(0,1fr)); } }
+    .pill{ background:#F8FBFA; border:1px solid #00000011; padding:10px; border-radius:14px; text-align:center; }
+    .pill .num{ font-size:18px; font-weight:700; }
+    .pill.h{ border-color:#4CAF50; } .pill.i{ border-color:#42A5F5; } .pill.s{ border-color:#FFC107; } .pill.a{ border-color:#EF5350; }
+    .list{ margin-top:12px; background:#fff; border-radius:16px; padding:8px; }
+    .row{ padding:8px 10px; border-bottom:1px dashed #00000017; display:flex; justify-content:space-between; gap:10px; align-items:center; }
+    .row:last-child{ border-bottom:none; }
+    .tag{ padding:4px 8px; border-radius:999px; font-size:12px; color:#fff; }
+    .tag.H{ background:#4CAF50; } .tag.I{ background:#42A5F5; } .tag.S{ background:#FFC107; color:#333; } .tag.A{ background:#EF5350; }
+    .note{ font-size:12px; opacity:.8; }
+    .right{ text-align:right; }
+    .table{ width:100%; border-collapse:collapse; }
+    .table th, .table td{ padding:10px; border-bottom:1px solid #00000011; text-align:left; font-size:14px; }
+    .table th.right, .table td.right{ text-align:right; }
+  </style>
+</head>
+<body>
+  <h1>📚 Absensi MAPEL</h1>
+
+  <div class="nav">
+    <button class="tab-btn active" id="tab-setupBtn" onclick="openTab('setup')">Setup</button>
+    <button class="tab-btn" id="tab-absenBtn" onclick="openTab('absensi')">Absensi</button>
+    <button class="tab-btn" id="tab-rekapBtn" onclick="openTab('rekap')">Rekap</button>
+    <button class="tab-btn" id="tab-siswaBtn" onclick="openTab('siswa')">Data Siswa</button>
+  </div>
+
+  <div id="tab-setup" class="card">
+    <h3>Setup Absensi</h3>
+    <label>Tingkat:</label>
+    <select id="tingkat"><option>Wustha</option><option>Aliyah</option></select>
+    <label>Jenjang:</label>
+    <select id="jenjang"></select>
+    <label>Kelas:</label>
+    <select id="kelas"></select>
+    <label>Mapel:</label>
+    <select id="mapel"></select>
+    <label>Tanggal:</label>
+    <input type="date" id="tanggal">
+    <button class="btn-main" onclick="mulaiAbsensi()">🚀 Mulai Absensi</button>
+  </div>
+
+  <div id="tab-absensi" class="card" style="display:none">
+    <h3 id="judulKelas">Absensi</h3>
+    <div id="daftarSiswa"></div>
+  </div>
+
+  <div id="tab-rekap" class="card" style="display:none">
+    <h3>Rekap Kehadiran</h3>
+    <div class="flex">
+      <div class="grow">
+        <label>Kelas</label>
+        <select id="rekapKelas"></select>
+      </div>
+      <div class="grow">
+        <label>Tanggal (harian)</label>
+        <input type="date" id="rekapTanggal" />
+      </div>
+    </div>
+    <div class="flex">
+      <div class="grow">
+        <label>Rentang dari</label>
+        <input type="date" id="fromDate" />
+      </div>
+      <div class="grow">
+        <label>Sampai</label>
+        <input type="date" id="toDate" />
+      </div>
+    </div>
+    <div class="flex">
+      <button class="btn-secondary" onclick="preset7()">7 Hari Terakhir</button>
+      <button class="btn-secondary" onclick="presetBulanIni()">Bulan Ini</button>
+      <button class="btn-secondary" onclick="preset30()">30 Hari</button>
+      <button class="btn-main" style="width:auto" onclick="rekapRefresh()">🔄 Hitung</button>
+    </div>
+
+    <h4 style="margin-top:16px">Ringkasan Harian</h4>
+    <div class="rekap-grid" style="margin-top:8px">
+      <div class="pill h"><div>✔ Hadir</div><div class="num" id="sumH">0</div></div>
+      <div class="pill i"><div>📝 Izin</div><div class="num" id="sumI">0</div></div>
+      <div class="pill s"><div>🤒 Sakit</div><div class="num" id="sumS">0</div></div>
+      <div class="pill a"><div>❌ Alfa</div><div class="num" id="sumA">0</div></div>
+    </div>
+
+    <div class="flex" style="margin-top:12px">
+      <button class="btn-secondary" onclick="rekapRefreshHarian()">🔄 Refresh Harian</button>
+      <button class="btn-main" style="width:auto" onclick="exportCSVHarian()">⬇️ Unduh CSV (Harian)</button>
+    </div>
+
+    <h4 style="margin-top:20px">Rekap Rentang Tanggal</h4>
+    <div style="overflow:auto">
+      <table class="table" id="tblRange">
+        <thead>
+          <tr>
+            <th>Nama</th>
+            <th class="right">H</th>
+            <th class="right">I</th>
+            <th class="right">S</th>
+            <th class="right">A</th>
+            <th class="right">Total Hari</th>
+            <th class="right">% Hadir</th>
+            <th class="right">Skor</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="flex" style="margin-top:12px">
+      <span class="note">Bobot skor: H=1.00, I=0.70, S=0.60, A=0.00</span>
+      <div style="flex:1"></div>
+      <button class="btn-main" style="width:auto" onclick="exportCSVRange()">⬇️ Unduh CSV (Range)</button>
+    </div>
+
+    <h4 style="margin-top:20px">Detail Harian</h4>
+    <div class="list" id="rekapList"></div>
+  </div>
+
+  <div id="tab-siswa" class="card" style="display:none">
+    <h3>Data Siswa</h3>
+    <div class="flex">
+      <div class="grow">
+        <label>Pilih Kelas</label>
+        <select id="siswaKelas"></select>
+      </div>
+    </div>
+    <div class="flex">
+      <div class="grow">
+        <label>Tambah Siswa (satu per baris)</label>
+        <textarea id="siswaText" rows="4"></textarea>
+      </div>
+    </div>
+    <div class="flex">
+      <button class="btn-main" style="width:auto" onclick="tambahSiswaManual()">➕ Tambah</button>
+      <button class="btn-secondary" style="width:auto" onclick="exportSiswaCSV()">⬇️ Ekspor CSV Siswa</button>
+    </div>
+    <div class="flex" style="margin-top:10px">
+      <div class="grow">
+        <label>Impor CSV Siswa (kolom: kelasId,nama)</label>
+        <input type="file" id="fileCsv" accept=".csv" />
+      </div>
+      <button class="btn-secondary" style="height:48px" onclick="importSiswaCSV()">📥 Impor</button>
+    </div>
+
+    <h4 style="margin-top:10px">Daftar Siswa</h4>
+    <div class="list" id="siswaList"></div>
+  </div>
+
+  <script>
+    const mapelWustha = ["Shorf","Hadits","Fiqh","Aqidah","Nahwu","Matematika","IPS","IPA","Bahasa Indonesia","Bahasa Inggris"];
+    const mapelAliyah = ["Sejarah","Ilmu Tafsir","Ilmu Hadits","Ushul Fiqh","Balaghoh","Tarikh"];
+    const KELAS = []; for(let j=7;j<=12;j++){ for(const r of ["A","B","C","D"]) KELAS.push({id:j+r, jenjang:j, rombel:r, tingkat: j<=9?"Wustha":"Aliyah"}); }
+
+    const LS_ATT="attendance"; const LS_STD="students";
+    const attendance = JSON.parse(localStorage.getItem(LS_ATT)||"{}");
+    const students   = JSON.parse(localStorage.getItem(LS_STD)||"{}");
+    const saveAtt=()=>localStorage.setItem(LS_ATT, JSON.stringify(attendance));
+    const saveStd=()=>localStorage.setItem(LS_STD, JSON.stringify(students));
+
+    if(!students["7A"]) students["7A"]=["Aisyah","Budi","Citra","Dika"];
+    if(!students["7B"]) students["7B"]=["Eka","Farah"];
+    if(!students["10A"]) students["10A"]=["Ali","Zahra"]; saveStd();
+
+    const tingkatSelect=document.getElementById('tingkat');
+    const jenjangSelect=document.getElementById('jenjang');
+    const kelasSelect=document.getElementById('kelas');
+    const mapelSelect=document.getElementById('mapel');
+    const tanggalInput=document.getElementById('tanggal');
+
+    const absensiTab=document.getElementById('tab-absensi');
+    const setupTab=document.getElementById('tab-setup');
+    const rekapTab=document.getElementById('tab-rekap');
+    const siswaTab=document.getElementById('tab-siswa');
+
+    const judulKelas=document.getElementById('judulKelas');
+    const daftarSiswa=document.getElementById('daftarSiswa');
+
+    const rekapKelasSel=document.getElementById('rekapKelas');
+    const rekapTanggal=document.getElementById('rekapTanggal');
+    const fromDate=document.getElementById('fromDate');
+    const toDate=document.getElementById('toDate');
+    const sumH=document.getElementById('sumH');
+    const sumI=document.getElementById('sumI');
+    const sumS=document.getElementById('sumS');
+    const sumA=document.getElementById('sumA');
+    const rekapList=document.getElementById('rekapList');
+    const tblRange=document.querySelector('#tblRange tbody');
+
+    const siswaKelas=document.getElementById('siswaKelas');
+    const siswaText=document.getElementById('siswaText');
+    const siswaList=document.getElementById('siswaList');
+    const fileCsv=document.getElementById('fileCsv');
+
+    const today = new Date();
+    tanggalInput.valueAsDate=today; rekapTanggal.valueAsDate=today;
+    fromDate.valueAsDate=new Date(today.getFullYear(), today.getMonth(), 1); toDate.valueAsDate=today;
+
+    const fmt=(d)=> d.toISOString().slice(0,10);
+    const listDates=(from,to)=>{ const res=[]; let c=new Date(from); while(c<=to){ res.push(fmt(c)); c.setDate(c.getDate()+1);} return res; };
+    const labelStatus=(s)=> s==='H'?'Hadir': s==='I'?'Izin': s==='S'?'Sakit': s==='A'?'Alfa':'-';
+
+    function renderJenjang(){ jenjangSelect.innerHTML=''; (tingkatSelect.value==='Wustha'?[7,8,9]:[10,11,12]).forEach(j=> jenjangSelect.appendChild(new Option(j,j))); renderKelas(); renderMapel(); renderRekapKelas(); renderSiswaKelas(); }
+    function renderKelas(){ kelasSelect.innerHTML=''; const j=parseInt(jenjangSelect.value); KELAS.filter(k=>k.jenjang===j).forEach(k=> kelasSelect.appendChild(new Option(k.id,k.id))); }
+    function renderMapel(){ mapelSelect.innerHTML=''; (tingkatSelect.value==='Wustha'? mapelWustha: mapelAliyah).forEach(m=> mapelSelect.appendChild(new Option(m,m))); }
+    function renderRekapKelas(){ rekapKelasSel.innerHTML=''; const j=parseInt(jenjangSelect.value || (tingkatSelect.value==='Wustha'?7:10)); KELAS.filter(k=>k.jenjang===j).forEach(k=> rekapKelasSel.appendChild(new Option(k.id,k.id))); }
+    function renderSiswaKelas(){ siswaKelas.innerHTML=''; const j=parseInt(jenjangSelect.value || (tingkatSelect.value==='Wustha'?7:10)); KELAS.filter(k=>k.jenjang===j).forEach(k=> siswaKelas.appendChild(new Option(k.id,k.id))); refreshSiswaList(); }
+
+    tingkatSelect.onchange=renderJenjang; jenjangSelect.onchange=()=>{renderKelas(); renderRekapKelas(); renderSiswaKelas();}; renderJenjang();
+
+    function openTab(name){
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      document.getElementById(`tab-${name}Btn`).classList.add('active');
+      setupTab.style.display = name==='setup'?'block':'none';
+      absensiTab.style.display = name==='absensi'?'block':'none';
+      rekapTab.style.display = name==='rekap'?'block':'none';
+      siswaTab.style.display = name==='siswa'?'block':'none';
+      if(name==='rekap'){ rekapRefreshHarian(); rekapRefresh(); }
+      if(name==='siswa'){ refreshSiswaList(); }
+    }
+
+    function mulaiAbsensi(){
+      openTab('absensi');
+      const kls=kelasSelect.value, mapel=mapelSelect.value, tgl=tanggalInput.value;
+      judulKelas.textContent=`Kelas ${kls} · ${mapel} · ${tgl}`;
+      daftarSiswa.innerHTML='';
+      (students[kls]||['(belum ada siswa)']).forEach(nama=>{
+        const cur=(((attendance[kls]||{})[tgl]||{})[nama])||null;
+        const row=document.createElement('div'); row.className='siswa-row';
+        row.innerHTML=`<div class="siswa-head">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="avatar">${nama[0]}</div>
+              <div>
+                <div><b>${nama}</b></div>
+                ${cur? `<div class='note'>Terakhir: <span class='tag ${cur.status}'>${labelStatus(cur.status)}</span> ${cur.note? '· '+cur.note:''}</div>`: '<div class="note">Belum ada status</div>'}
+              </div>
+            </div>
+            <div class="status">
+              <button class="H" onclick='setAttend("${kls}","${tgl}","${nama}","H")'>✔ Hadir</button>
+              <button class="I" onclick='setAttend("${kls}","${tgl}","${nama}","I")'>📝 Izin</button>
+              <button class="S" onclick='setAttend("${kls}","${tgl}","${nama}","S")'>🤒 Sakit</button>
+              <button class="A" onclick='setAttend("${kls}","${tgl}","${nama}","A")'>❌ Alfa</button>
+            </div>
+          </div>`;
+        daftarSiswa.appendChild(row);
+      });
+    }
+
+    function setAttend(kls,tgl,nama,status){
+      let note=''; if(status!=='H') note = prompt(\`Keterangan untuk \${labelStatus(status)} (opsional):\`) || '';
+      if(!attendance[kls]) attendance[kls]={}; if(!attendance[kls][tgl]) attendance[kls][tgl]={};
+      attendance[kls][tgl][nama]={status, note}; saveAtt(); mulaiAbsensi();
+    }
+
+    function rekapRefreshHarian(){
+      const kls=rekapKelasSel.value || kelasSelect.value; const tgl=rekapTanggal.value;
+      const data=(attendance[kls]&&attendance[kls][tgl])||{};
+      const tot={H:0,I:0,S:0,A:0}; Object.values(data).forEach(v=>{ if(v&&v.status) tot[v.status]=(tot[v.status]||0)+1; });
+      sumH.textContent=tot.H||0; sumI.textContent=tot.I||0; sumS.textContent=tot.S||0; sumA.textContent=tot.A||0;
+      rekapList.innerHTML='';
+      const entries=Object.entries(data);
+      if(entries.length===0){ rekapList.innerHTML=\`<div class="row"><span>Belum ada data untuk \${kls} · \${tgl}</span></div>\`; return; }
+      entries.sort((a,b)=>a[0].localeCompare(b[0])).forEach(([nama,v])=>{
+        rekapList.innerHTML += \`<div class="row"><span>\${nama}</span><span><span class='tag \${v.status}'>\${labelStatus(v.status)}</span> \${v.note? \`<span class='note'>· \${v.note}</span>\`:''}</span></div>\`;
+      });
+    }
+
+    const WEIGHT={H:1.0,I:0.7,S:0.6,A:0.0};
+    function preset7(){ const t=new Date(); const f=new Date(); f.setDate(t.getDate()-6); fromDate.valueAsDate=f; toDate.valueAsDate=t; }
+    function preset30(){ const t=new Date(); const f=new Date(); f.setDate(t.getDate()-29); fromDate.valueAsDate=f; toDate.valueAsDate=t; }
+    function presetBulanIni(){ const t=new Date(); fromDate.valueAsDate=new Date(t.getFullYear(), t.getMonth(), 1); toDate.valueAsDate=t; }
+
+    function rekapRefresh(){
+      const kls=rekapKelasSel.value || kelasSelect.value; if(!kls) return;
+      const f=new Date(fromDate.value), t=new Date(toDate.value), dates=listDates(f,t);
+      const namaList=(students[kls]||[]).slice().sort();
+      const rows=namaList.map(nm=>{
+        let H=0,I=0,S=0,A=0; dates.forEach(d=>{ const rec=(((attendance[kls]||{})[d]||{})[nm]); if(rec){ if(rec.status==='H')H++; else if(rec.status==='I')I++; else if(rec.status==='S')S++; else if(rec.status==='A')A++; }});
+        const total=H+I+S+A; const hadirPct= total? ((H/total)*100):0; const skor=(H*WEIGHT.H + I*WEIGHT.I + S*WEIGHT.S + A*WEIGHT.A).toFixed(2);
+        return {nm,H,I,S,A,total,hadirPct:hadirPct.toFixed(1),skor};
+      });
+      tblRange.innerHTML=''; rows.forEach(r=>{
+        const tr=document.createElement('tr');
+        tr.innerHTML=\`<td>\${r.nm}</td><td class='right'>\${r.H}</td><td class='right'>\${r.I}</td><td class='right'>\${r.S}</td><td class='right'>\${r.A}</td><td class='right'>\${r.total}</td><td class='right'>\${r.hadirPct}%</td><td class='right'>\${r.skor}</td>\`;
+        tblRange.appendChild(tr);
+      });
+    }
+
+    function exportCSVHarian(){
+      const kls=rekapKelasSel.value || kelasSelect.value; const tgl=rekapTanggal.value; const data=(attendance[kls]&&attendance[kls][tgl])||{};
+      const rows=[["Kelas",kls],["Tanggal",tgl],[],["Nama","Status","Keterangan"]];
+      Object.keys(data).sort().forEach(nm=> rows.push([nm, labelStatus(data[nm].status), data[nm].note||""]));
+      downloadCSV(rows, \`rekap_harian_\${kls}_\${tgl}.csv\`);
+    }
+
+    function exportCSVRange(){
+      const kls=rekapKelasSel.value || kelasSelect.value; const f=fromDate.value, t=toDate.value;
+      const rows=[["Kelas",kls],["Rentang",\`\${f} s/d \${t}\`],[],["Nama","H","I","S","A","Total","% Hadir","Skor"]];
+      Array.from(tblRange.querySelectorAll('tr')).forEach(tr=>{
+        rows.push(Array.from(tr.children).map(td=>td.textContent));
+      });
+      downloadCSV(rows, \`rekap_range_\${kls}_\${f}_sampai_\${t}.csv\`);
+    }
+
+    function downloadCSV(rows, filename){
+      const csv = rows.map(r=> r.map(x=> `\"${String(x).replaceAll('\"','\"\"')}\"`).join(',')).join('\\n');
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a=document.createElement('a'); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+    }
+
+    function refreshSiswaList(){
+      const k = siswaKelas.value || kelasSelect.value; const arr=(students[k]||[]).slice().sort(); siswaList.innerHTML='';
+      if(!k){ siswaList.innerHTML='<div class="row">Pilih kelas terlebih dahulu</div>'; return; }
+      if(arr.length===0){ siswaList.innerHTML='<div class="row">Belum ada siswa</div>'; return; }
+      arr.forEach(nm=> siswaList.innerHTML += `<div class='row'><span>${nm}</span></div>`);
+    }
+
+    function tambahSiswaManual(){
+      const k = siswaKelas.value || kelasSelect.value; if(!k) return alert('Pilih kelas dulu');
+      const names=(siswaText.value||'').split(/\\n+/).map(s=>s.trim()).filter(Boolean);
+      if(names.length===0) return alert('Isi nama minimal 1');
+      students[k]=[...new Set([...(students[k]||[]), ...names])]; saveStd(); siswaText.value=''; refreshSiswaList();
+    }
+
+    function exportSiswaCSV(){
+      const rows=[["kelasId","nama"]]; Object.entries(students).forEach(([k,arr])=> arr.forEach(nm=> rows.push([k,nm])));
+      downloadCSV(rows,'data_siswa.csv');
+    }
+
+    function importSiswaCSV(){
+      const file=document.getElementById('fileCsv').files[0]; if(!file) return alert('Pilih file CSV terlebih dahulu');
+      const reader=new FileReader(); reader.onload=(e)=>{
+        const text=e.target.result; const lines=text.split(/\\r?\\n/).filter(Boolean);
+        const header=lines.shift().split(',').map(s=>s.replaceAll('\"','').trim().toLowerCase());
+        const idxK=header.indexOf('kelasid'); const idxN=header.indexOf('nama');
+        if(idxK===-1||idxN===-1) return alert('Header CSV harus: kelasId,nama');
+        lines.forEach(line=>{
+          const cols=line.split(',').map(s=>s.replaceAll('\"','').trim()); const k=cols[idxK]; const nm=cols[idxN];
+          if(!k||!nm) return; if(!students[k]) students[k]=[]; if(!students[k].includes(nm)) students[k].push(nm);
+        });
+        saveStd(); refreshSiswaList(); alert('Impor siswa selesai');
+      }; reader.readAsText(file);
+    }
+
+    if('serviceWorker' in navigator){
+      window.addEventListener('load', ()=>{
+        navigator.serviceWorker.register('./sw.js').catch(()=>{});
+      });
+    }
+  </script>
+</body>
+</html>
